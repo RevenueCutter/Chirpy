@@ -12,6 +12,9 @@ func main() {
 		Addr: ":8080",
 		Handler: serveMux,
 	}
-	log.Fatal(srv.ListenAndServe())
 
+	fileHandler := http.FileServer(http.Dir("."))
+	serveMux.Handle("/", fileHandler)
+
+	log.Fatal(srv.ListenAndServe())
 }
