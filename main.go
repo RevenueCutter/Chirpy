@@ -2,8 +2,14 @@ package main
 
 import (
 	"log"
+	"fmt"
 	"net/http"
+	"sync/atomic"
 )
+
+type apiConfig struct {
+	fileserverHits atomic.Int32
+}
 
 
 func main() {
@@ -12,11 +18,16 @@ func main() {
 		Addr: ":8080",
 		Handler: mux,
 	}
+	apiCfg := apiConfig{
+		fileserverHits: atomic.Int32{},
+	}
 
 	fileHandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))
-	mux.Handle("/app/", fileHandler)
+	mux.Handle("/app/", apiCfg.middlewareMetricsInc(fileHandler))
 
-	mux.HandleFunc("/healthz", handlerReadiness)
+	mux.HandleFunc("GET /healthz", handlerReadiness)
+	mux.HandleFunc("GET /metrics", apiCfg.handlerCountRequests)
+	mux.HandleFunc("POST /reset", apiCfg.handlerResetRequestCount)
 
 	log.Fatal(srv.ListenAndServe())
 }
@@ -25,4 +36,25 @@ func handlerReadiness(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
+}
+
+func (cfg *apiConfig) handlerCountRequests(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	str := fmt.Sprintf("Hits: %d", cfg.fileserverHits.Load())
+	w.Write([]byte(str))
+}
+
+func (cfg *apiConfig) handlerResetRequestCount(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	cfg.fileserverHits.Store(0)
+	w.Write([]byte("Request counts reset successful!"))
+}
+
+func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cfg.fileserverHits.Add(1)
+		next.ServeHTTP(w, r)
+	})
 }
