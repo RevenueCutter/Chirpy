@@ -1,18 +1,32 @@
 package main
 
 import (
+	"os"
+	"database/sql"
 	"log"
 	"fmt"
 	"net/http"
 	"sync/atomic"
+	"github.com/joho/godotenv"
+	"github.com/RevenueCutter/Chirpy/internal/database"
+	_ "github.com/lib/pq"
 )
 
 type apiConfig struct {
 	fileserverHits atomic.Int32
+	db *database.Queries
 }
 
 
 func main() {
+	godotenv.Load()
+	dbURL := os.Getenv("DB_URL")
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		log.Fatal("failed to open connection to database")
+	}
+	dbQueries := database.New(db)
+
 	mux := http.NewServeMux()
 	srv := &http.Server{
 		Addr: ":8080",
@@ -20,6 +34,7 @@ func main() {
 	}
 	apiCfg := apiConfig{
 		fileserverHits: atomic.Int32{},
+		db: dbQueries,
 	}
 
 	fileHandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))
