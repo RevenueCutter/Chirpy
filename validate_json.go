@@ -4,6 +4,7 @@ import(
 	"log"
 	"encoding/json"
 	"net/http"
+	"strings"
 )
 
 func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
@@ -12,7 +13,7 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type successResponse struct {
-		Valid bool `json:"valid"`
+		CleanedBody string `json:"cleaned_body"`
 	}
 	
 	decoder := json.NewDecoder(r.Body)
@@ -27,8 +28,9 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 	if len(params.Body) > 140 {
 		respondWithError(w, 400, "Chirp is too long")
 	}else {
+		filteredBody := profanityFilter(params.Body)
 		respBody := successResponse{
-			Valid: true,
+			CleanedBody: filteredBody,
 		}
 		respondWithJSON(w, 200, respBody)
 	}
@@ -58,4 +60,15 @@ func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.WriteHeader(code)
 	w.Write(data)
 	return
+}
+
+func profanityFilter(unfiltered string) string {
+	words := strings.Split(unfiltered, " ")
+	for i, word := range words {
+		loweredWord := strings.ToLower(word)
+		if loweredWord == "kerfuffle" || loweredWord == "sharbert" || loweredWord == "fornax" {
+			words[i] = "****"
+		}
+	}
+	return strings.Join(words, " ")
 }
