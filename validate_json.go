@@ -26,17 +26,19 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 	}
 	
 	if len(params.Body) > 140 {
-		respondWithError(w, 400, "Chirp is too long")
-	}else {
-		filteredBody := profanityFilter(params.Body)
-		respBody := successResponse{
-			CleanedBody: filteredBody,
-		}
-		respondWithJSON(w, 200, respBody)
+		respondWithError(w, http.StatusBadRequest, "Chirp is too long", nil)
+		return
 	}
+
+	filteredBody := profanityFilter(params.Body)
+	respBody := successResponse{
+		CleanedBody: filteredBody,
+	}
+	respondWithJSON(w, 200, respBody)
+	
 }
 
-func respondWithError(w http.ResponseWriter, code int, msg string) {
+func respondWithError(w http.ResponseWriter, code int, msg string, err error) {
 	type errorResponse struct {
 		ErrorMessage string `json:"error"`
 	}
