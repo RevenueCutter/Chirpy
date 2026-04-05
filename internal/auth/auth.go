@@ -2,6 +2,8 @@ package auth
 
 import (
 	"fmt"
+	"strings"
+	"net/http"
 	"github.com/alexedwards/argon2id"
 )
 
@@ -21,4 +23,18 @@ func CheckPasswordHash(password, hash string) (bool, error) {
 	}
 
 	return match, nil
+}
+
+func GetBearerToken(headers http.Header) (string, error) {
+	headerString := headers.Get("Authorization")
+	if headerString == "" {
+		return "", fmt.Errorf("no auth header included in request")
+	}
+
+	parts := strings.Split(headerString, " ")
+	if len(parts) < 2 || parts[0] != "Bearer" {
+		return "", fmt. Errorf("authorization header is malformed")
+	}
+
+	return parts[1], nil
 }
