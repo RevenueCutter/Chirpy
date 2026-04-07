@@ -33,7 +33,21 @@ func GetBearerToken(headers http.Header) (string, error) {
 
 	parts := strings.Split(headerString, " ")
 	if len(parts) < 2 || parts[0] != "Bearer" {
-		return "", fmt. Errorf("authorization header is malformed")
+		return "", fmt.Errorf("authorization header is malformed")
+	}
+
+	return parts[1], nil
+}
+
+func GetAPIKey(headers http.Header) (string, error) {
+	headerString := headers.Get("Authorization")
+	if headerString == "" {
+		return "", fmt.Errorf("no auth header included in request")
+	}
+
+	parts := strings.Split(headerString, " ")
+	if len(parts) < 2 || parts[0] != "ApiKey" {
+		return "", fmt.Errorf("authorization header is malformed")
 	}
 
 	return parts[1], nil
